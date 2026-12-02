@@ -1,15 +1,18 @@
+
 package com.atlasos.user.service;
 
+import com.atlasos.common.exception.DuplicateResourceException;
+import com.atlasos.common.exception.ResourceNotFoundException;
 import com.atlasos.user.dto.CreateUserRequest;
+import com.atlasos.user.dto.UpdateUserRequest;
 import com.atlasos.user.dto.UserResponse;
 import com.atlasos.user.entity.User;
 import com.atlasos.user.repository.UserRepository;
+
 import org.springframework.stereotype.Service;
-import com.atlasos.common.exception.DuplicateResourceException;
-import com.atlasos.common.exception.ResourceNotFoundException;
-import java.util.UUID;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class UserService {
@@ -20,6 +23,7 @@ public class UserService {
         this.userRepository = userRepository;
     }
 
+    // GET ALL USERS
     public List<UserResponse> getAllUsers() {
 
         return userRepository.findAll()
@@ -28,13 +32,27 @@ public class UserService {
                 .toList();
     }
 
+    // GET USER BY ID
+    public UserResponse getUserById(UUID id) {
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "User not found with id: " + id
+                        )
+                );
+
+        return toResponse(user);
+    }
+
+    // CREATE USER
     public UserResponse createUser(CreateUserRequest request) {
 
         if (userRepository.existsByEmail(request.email())) {
-        throw new DuplicateResourceException(
-                "A user with this email already exists"
-        );
-    }
+            throw new DuplicateResourceException(
+                    "A user with this email already exists"
+            );
+        }
 
         User user = new User();
 
@@ -47,6 +65,51 @@ public class UserService {
         return toResponse(savedUser);
     }
 
+    // UPDATE USER
+    public UserResponse updateUser(
+            UUID id,
+            UpdateUserRequest request
+    ) {
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "User not found with id: " + id
+                        )
+                );
+
+        // Check whether the email is being changed
+        if (!user.getEmail().equalsIgnoreCase(request.email())
+                && userRepository.existsByEmail(request.email())) {
+
+            throw new DuplicateResourceException(
+                    "A user with this email already exists"
+            );
+        }
+
+        user.setName(request.name());
+        user.setEmail(request.email());
+        user.setRole(request.role());
+
+        User updatedUser = userRepository.save(user);
+
+        return toResponse(updatedUser);
+    }
+
+    // DELETE USER
+    public void deleteUser(UUID id) {
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "User not found with id: " + id
+                        )
+                );
+
+        userRepository.delete(user);
+    }
+
+    // ENTITY TO DTO MAPPING
     private UserResponse toResponse(User user) {
 
         return new UserResponse(
@@ -58,16 +121,4 @@ public class UserService {
                 user.getUpdatedAt()
         );
     }
-    public UserResponse getUserById(UUID id) {
-
-    User user = userRepository.findById(id)
-            .orElseThrow(() ->
-                    new ResourceNotFoundException(
-                            "User not found with id: " + id
-                    )
-            );
-
-    return toResponse(user);
-}
-    
 }
