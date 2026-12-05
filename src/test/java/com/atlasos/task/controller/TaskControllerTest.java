@@ -1,0 +1,273 @@
+
+package com.atlasos.task.controller;
+
+import com.atlasos.task.dto.CreateTaskRequest;
+import com.atlasos.task.dto.UpdateTaskRequest;
+import com.atlasos.task.dto.TaskResponse;
+import com.atlasos.task.entity.TaskStatus;
+import com.atlasos.task.entity.TaskPriority;
+import com.atlasos.task.service.TaskService;
+
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(TaskController.class)
+class TaskControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private TaskService taskService;
+
+    // Helper method to create sample response
+    private TaskResponse createTaskResponse() {
+
+        UUID taskId = UUID.randomUUID();
+        UUID projectId = UUID.randomUUID();
+        UUID assigneeId = UUID.randomUUID();
+
+        return new TaskResponse(
+                taskId,
+                "Implement authentication",
+                "Build authentication module",
+                TaskStatus.TODO,
+                TaskPriority.HIGH,
+                projectId,
+                "AtlasOS",
+                assigneeId,
+                "Amogh",
+                LocalDate.of(2026, 12, 31),
+                Instant.now(),
+                Instant.now()
+        );
+    }
+
+    // TEST 1: GET ALL TASKS
+    @Test
+    void shouldReturnAllTasks() throws Exception {
+
+        TaskResponse task = createTaskResponse();
+
+        when(taskService.getAllTasks())
+                .thenReturn(List.of(task));
+
+        mockMvc.perform(get("/api/v1/tasks"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].title")
+                        .value("Implement authentication"))
+                .andExpect(jsonPath("$[0].priority").value("HIGH"));
+    }
+
+    // TEST 2: GET TASK BY ID
+    @Test
+    void shouldReturnTaskById() throws Exception {
+
+        TaskResponse task = createTaskResponse();
+
+        when(taskService.getTaskById(task.id()))
+                .thenReturn(task);
+
+        mockMvc.perform(get("/api/v1/tasks/{id}", task.id()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id")
+                        .value(task.id().toString()))
+                .andExpect(jsonPath("$.title")
+                        .value("Implement authentication"));
+    }
+
+    // TEST 3: CREATE TASK
+    @Test
+    void shouldCreateTask() throws Exception {
+
+        TaskResponse response = createTaskResponse();
+
+        when(taskService.createTask(any(CreateTaskRequest.class)))
+                .thenReturn(response);
+
+        String requestBody = """
+                {
+                    "title": "Implement authentication",
+                    "description": "Build authentication module",
+                    "priority": "HIGH",
+                    "projectId": "%s",
+                    "assigneeId": "%s",
+                    "dueDate": "2026-12-31"
+                }
+                """.formatted(
+                response.projectId(),
+                response.assigneeId()
+        );
+
+        mockMvc.perform(post("/api/v1/tasks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title")
+                        .value("Implement authentication"))
+                .andExpect(jsonPath("$.status").value("TODO"))
+                .andExpect(jsonPath("$.priority").value("HIGH"));
+    }
+
+    // TEST 4: GET TASKS BY PROJECT
+    @Test
+    void shouldReturnTasksByProject() throws Exception {
+
+        TaskResponse task = createTaskResponse();
+
+        when(taskService.getTasksByProject(task.projectId()))
+                .thenReturn(List.of(task));
+
+        mockMvc.perform(get(
+                        "/api/v1/tasks/project/{projectId}",
+                        task.projectId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].projectName")
+                        .value("AtlasOS"));
+    }
+
+    // TEST 5: GET TASKS BY ASSIGNEE
+    @Test
+    void shouldReturnTasksByAssignee() throws Exception {
+
+        TaskResponse task = createTaskResponse();
+
+        when(taskService.getTasksByAssignee(task.assigneeId()))
+                .thenReturn(List.of(task));
+
+        mockMvc.perform(get(
+                        "/api/v1/tasks/assignee/{assigneeId}",
+                        task.assigneeId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].assigneeName")
+                        .value("Amogh"));
+    }
+
+    // TEST 6: GET TASKS BY STATUS
+    @Test
+    void shouldReturnTasksByStatus() throws Exception {
+
+        TaskResponse task = createTaskResponse();
+
+        when(taskService.getTasksByStatus(TaskStatus.TODO))
+                .thenReturn(List.of(task));
+
+        mockMvc.perform(get("/api/v1/tasks/status/TODO"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].status").value("TODO"));
+    }
+
+    // TEST 7: GET TASKS BY PRIORITY
+    @Test
+    void shouldReturnTasksByPriority() throws Exception {
+
+        TaskResponse task = createTaskResponse();
+
+        when(taskService.getTasksByPriority(TaskPriority.HIGH))
+                .thenReturn(List.of(task));
+
+        mockMvc.perform(get("/api/v1/tasks/priority/HIGH"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].priority").value("HIGH"));
+    }
+
+    // TEST 8: UPDATE TASK
+    @Test
+    void shouldUpdateTask() throws Exception {
+
+        TaskResponse original = createTaskResponse();
+
+        TaskResponse updated = new TaskResponse(
+                original.id(),
+                "Updated authentication",
+                "Updated description",
+                TaskStatus.IN_PROGRESS,
+                TaskPriority.CRITICAL,
+                original.projectId(),
+                "AtlasOS",
+                original.assigneeId(),
+                "Amogh",
+                LocalDate.of(2027, 1, 15),
+                original.createdAt(),
+                original.updatedAt()
+        );
+
+        when(taskService.updateTask(
+                eq(original.id()),
+                any(UpdateTaskRequest.class)
+        )).thenReturn(updated);
+
+        String requestBody = """
+                {
+                    "title": "Updated authentication",
+                    "description": "Updated description",
+                    "status": "IN_PROGRESS",
+                    "priority": "CRITICAL",
+                    "assigneeId": "%s",
+                    "dueDate": "2027-01-15"
+                }
+                """.formatted(original.assigneeId());
+
+        mockMvc.perform(put("/api/v1/tasks/{id}", original.id())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title")
+                        .value("Updated authentication"))
+                .andExpect(jsonPath("$.status").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$.priority").value("CRITICAL"));
+    }
+
+    // TEST 9: DELETE TASK
+    @Test
+    void shouldDeleteTask() throws Exception {
+
+        UUID taskId = UUID.randomUUID();
+
+        mockMvc.perform(delete("/api/v1/tasks/{id}", taskId))
+                .andExpect(status().isNoContent());
+
+        verify(taskService).deleteTask(taskId);
+    }
+
+    // TEST 10: REJECT INVALID TASK REQUEST
+    @Test
+    void shouldRejectInvalidTaskRequest() throws Exception {
+
+        String invalidRequest = """
+                {
+                    "title": "",
+                    "description": "Invalid task",
+                    "priority": "HIGH",
+                    "projectId": "%s",
+                    "assigneeId": null,
+                    "dueDate": "2026-12-31"
+                }
+                """.formatted(UUID.randomUUID());
+
+        mockMvc.perform(post("/api/v1/tasks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(invalidRequest))
+                .andExpect(status().isBadRequest());
+
+        verify(taskService, never())
+                .createTask(any(CreateTaskRequest.class));
+    }
+}
