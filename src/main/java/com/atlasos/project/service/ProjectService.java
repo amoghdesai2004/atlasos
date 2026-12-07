@@ -4,17 +4,19 @@ package com.atlasos.project.service;
 import com.atlasos.common.exception.ResourceNotFoundException;
 import com.atlasos.project.dto.CreateProjectRequest;
 import com.atlasos.project.dto.ProjectResponse;
+import com.atlasos.project.dto.UpdateProjectRequest;
 import com.atlasos.project.entity.Project;
 import com.atlasos.project.entity.ProjectStatus;
 import com.atlasos.project.repository.ProjectRepository;
 import com.atlasos.user.entity.User;
 import com.atlasos.user.repository.UserRepository;
-import com.atlasos.project.dto.UpdateProjectRequest;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import java.util.UUID;
 
 @Service
@@ -30,16 +32,15 @@ public class ProjectService {
         this.userRepository = userRepository;
     }
 
-    // Get all projects
+    // GET ALL PROJECTS WITH PAGINATION
     @Transactional(readOnly = true)
-    public List<ProjectResponse> getAllProjects() {
-        return projectRepository.findAll()
-                .stream()
-                .map(this::toResponse)
-                .toList();
+    public Page<ProjectResponse> getAllProjects(Pageable pageable) {
+
+        return projectRepository.findAll(pageable)
+                .map(this::toResponse);
     }
 
-    // Get project by ID
+    // GET PROJECT BY ID
     @Transactional(readOnly = true)
     public ProjectResponse getProjectById(UUID id) {
 
@@ -51,7 +52,7 @@ public class ProjectService {
         return toResponse(project);
     }
 
-    // Create a new project
+    // CREATE A NEW PROJECT
     @Transactional
     public ProjectResponse createProject(CreateProjectRequest request) {
 
@@ -72,23 +73,7 @@ public class ProjectService {
         return toResponse(savedProject);
     }
 
-    // Convert Entity into Response DTO
-    private ProjectResponse toResponse(Project project) {
-
-        return new ProjectResponse(
-                project.getId(),
-                project.getName(),
-                project.getDescription(),
-                project.getStatus(),
-                project.getOwner().getId(),
-                project.getOwner().getName(),
-                project.getCreatedAt(),
-                project.getUpdatedAt()
-        );
-    }
-
-    
-    // Update an existing project
+    // UPDATE AN EXISTING PROJECT
     @Transactional
     public ProjectResponse updateProject(
             UUID id,
@@ -108,7 +93,7 @@ public class ProjectService {
         return toResponse(updatedProject);
     }
 
-    // Delete a project
+    // DELETE A PROJECT
     @Transactional
     public void deleteProject(UUID id) {
 
@@ -120,6 +105,18 @@ public class ProjectService {
         projectRepository.delete(project);
     }
 
+    // ENTITY TO DTO MAPPING
+    private ProjectResponse toResponse(Project project) {
 
-
+        return new ProjectResponse(
+                project.getId(),
+                project.getName(),
+                project.getDescription(),
+                project.getStatus(),
+                project.getOwner().getId(),
+                project.getOwner().getName(),
+                project.getCreatedAt(),
+                project.getUpdatedAt()
+        );
+    }
 }

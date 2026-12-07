@@ -11,6 +11,10 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -35,7 +39,7 @@ class ProjectControllerTest {
     @MockitoBean
     private ProjectService projectService;
 
-    // TEST 1: GET ALL PROJECTS
+    // TEST 1: GET ALL PROJECTS WITH PAGINATION
     @Test
     void shouldReturnAllProjects() throws Exception {
 
@@ -52,13 +56,22 @@ class ProjectControllerTest {
                 Instant.now()
         );
 
-        when(projectService.getAllProjects())
-                .thenReturn(List.of(project));
+        Page<ProjectResponse> projectPage = new PageImpl<>(
+                List.of(project),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(projectService.getAllProjects(any(Pageable.class)))
+                .thenReturn(projectPage);
 
         mockMvc.perform(get("/api/v1/projects"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("AtlasOS"))
-                .andExpect(jsonPath("$[0].ownerName").value("Amogh"));
+                .andExpect(jsonPath("$.content[0].name").value("AtlasOS"))
+                .andExpect(jsonPath("$.content[0].ownerName").value("Amogh"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1))
+                .andExpect(jsonPath("$.number").value(0));
     }
 
     // TEST 2: GET PROJECT BY ID

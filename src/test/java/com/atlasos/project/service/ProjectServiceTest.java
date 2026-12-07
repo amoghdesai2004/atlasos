@@ -27,6 +27,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.any;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
 // Enable Mockito
 @ExtendWith(MockitoExtension.class)
 class ProjectServiceTest {
@@ -67,24 +72,33 @@ class ProjectServiceTest {
         return project;
     }
 
-    // TEST 1: GET ALL PROJECTS
+    // TEST 1: GET ALL PROJECTS WITH PAGINATION
     @Test
     void shouldReturnAllProjects() {
 
         User owner = createOwner();
         Project project = createProject(owner);
 
-        when(projectRepository.findAll())
-                .thenReturn(List.of(project));
+        Pageable pageable = PageRequest.of(0, 10);
 
-        List<ProjectResponse> result =
-                projectService.getAllProjects();
+        Page<Project> projectPage = new PageImpl<>(
+                List.of(project),
+                pageable,
+                1
+        );
 
-        assertEquals(1, result.size());
-        assertEquals("AtlasOS", result.get(0).name());
-        assertEquals("Amogh", result.get(0).ownerName());
+        when(projectRepository.findAll(pageable))
+                .thenReturn(projectPage);
 
-        verify(projectRepository).findAll();
+        Page<ProjectResponse> result =
+                projectService.getAllProjects(pageable);
+
+        assertEquals(1, result.getTotalElements());
+        assertEquals(1, result.getContent().size());
+        assertEquals("AtlasOS", result.getContent().get(0).name());
+        assertEquals("Amogh", result.getContent().get(0).ownerName());
+
+        verify(projectRepository).findAll(pageable);
     }
 
     // TEST 2: GET PROJECT BY ID
