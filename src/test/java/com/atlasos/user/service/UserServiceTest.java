@@ -25,6 +25,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
 
@@ -34,9 +39,11 @@ class UserServiceTest {
     @InjectMocks
     private UserService userService;
 
-    // TEST 1: Get all users
+    // TEST 1: Get all users with pagination
     @Test
     void shouldReturnAllUsers() {
+
+        Pageable pageable = PageRequest.of(0, 10);
 
         User user = new User();
         user.setId(UUID.randomUUID());
@@ -44,13 +51,22 @@ class UserServiceTest {
         user.setEmail("amogh@gmail.com");
         user.setRole(UserRole.ENGINEER);
 
-        when(userRepository.findAll()).thenReturn(List.of(user));
+        Page<User> userPage = new PageImpl<>(
+                List.of(user),
+                pageable,
+                1
+        );
 
-        List<UserResponse> result = userService.getAllUsers();
+        when(userRepository.findAll(pageable))
+                .thenReturn(userPage);
 
-        assertEquals(1, result.size());
-        assertEquals("Amogh", result.get(0).name());
-        verify(userRepository).findAll();
+        Page<UserResponse> result = userService.getAllUsers(pageable);
+
+        assertEquals(1, result.getTotalElements());
+        assertEquals(1, result.getContent().size());
+        assertEquals("Amogh", result.getContent().get(0).name());
+
+        verify(userRepository).findAll(pageable);
     }
 
     // TEST 2: Get user by ID
@@ -192,7 +208,6 @@ class UserServiceTest {
         verify(userRepository).delete(user);
     }
 
-    
     // TEST 8: Reject update when email belongs to another user
     @Test
     void shouldRejectUpdateWhenEmailAlreadyExists() {
@@ -264,5 +279,4 @@ class UserServiceTest {
 
         verify(userRepository, never()).delete(any(User.class));
     }
-
 }

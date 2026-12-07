@@ -11,6 +11,10 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -35,7 +39,7 @@ class UserControllerTest {
     @MockitoBean
     private UserService userService;
 
-    // TEST 1: GET ALL USERS
+    // TEST 1: GET ALL USERS WITH PAGINATION
     @Test
     void shouldReturnAllUsers() throws Exception {
 
@@ -48,14 +52,23 @@ class UserControllerTest {
                 Instant.now()
         );
 
-        when(userService.getAllUsers())
-                .thenReturn(List.of(user));
+        Page<UserResponse> userPage = new PageImpl<>(
+                List.of(user),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(userService.getAllUsers(any(Pageable.class)))
+                .thenReturn(userPage);
 
         mockMvc.perform(get("/api/v1/users"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("Amogh"))
-                .andExpect(jsonPath("$[0].email")
-                        .value("amogh@gmail.com"));
+                .andExpect(jsonPath("$.content[0].name").value("Amogh"))
+                .andExpect(jsonPath("$.content[0].email")
+                        .value("amogh@gmail.com"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1))
+                .andExpect(jsonPath("$.number").value(0));
     }
 
     // TEST 2: GET USER BY ID

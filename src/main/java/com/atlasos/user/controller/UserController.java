@@ -14,6 +14,11 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.domain.Sort;
+
 @RestController
 @RequestMapping("/api/v1/users")
 public class UserController {
@@ -26,8 +31,14 @@ public class UserController {
 
     // GET ALL USERS
     @GetMapping
-    public List<UserResponse> getAllUsers() {
-        return userService.getAllUsers();
+    public Page<UserResponse> getAllUsers(
+        @PageableDefault(
+                size = 10,
+                sort = "createdAt",
+                direction = Sort.Direction.DESC
+    ) Pageable pageable
+    ){
+        return userService.getAllUsers(pageable);
     }
 
     // GET USER BY ID
