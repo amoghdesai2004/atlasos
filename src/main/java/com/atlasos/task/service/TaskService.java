@@ -20,13 +20,11 @@ import com.atlasos.task.repository.TaskRepository;
 import com.atlasos.user.entity.User;
 import com.atlasos.user.repository.UserRepository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -102,54 +100,54 @@ public class TaskService {
         return toResponse(savedTask);
     }
 
-    // GET TASKS BELONGING TO A PROJECT
+    // GET TASKS BELONGING TO A PROJECT WITH PAGINATION
     @Transactional(readOnly = true)
-    public List<TaskResponse> getTasksByProject(UUID projectId) {
+    public Page<TaskResponse> getTasksByProject(
+            UUID projectId,
+            Pageable pageable) {
 
         if (!projectRepository.existsById(projectId)) {
             throw new ResourceNotFoundException(
                     "Project not found with ID: " + projectId);
         }
 
-        return taskRepository.findByProjectId(projectId)
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        return taskRepository.findByProjectId(projectId, pageable)
+                .map(this::toResponse);
     }
 
-    // GET TASKS ASSIGNED TO A USER
+    // GET TASKS ASSIGNED TO A USER WITH PAGINATION
     @Transactional(readOnly = true)
-    public List<TaskResponse> getTasksByAssignee(UUID assigneeId) {
+    public Page<TaskResponse> getTasksByAssignee(
+            UUID assigneeId,
+            Pageable pageable) {
 
         if (!userRepository.existsById(assigneeId)) {
             throw new ResourceNotFoundException(
                     "User not found with ID: " + assigneeId);
         }
 
-        return taskRepository.findByAssigneeId(assigneeId)
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        return taskRepository.findByAssigneeId(assigneeId, pageable)
+                .map(this::toResponse);
     }
 
-    // GET TASKS BY STATUS
+    // GET TASKS BY STATUS WITH PAGINATION
     @Transactional(readOnly = true)
-    public List<TaskResponse> getTasksByStatus(TaskStatus status) {
+    public Page<TaskResponse> getTasksByStatus(
+            TaskStatus status,
+            Pageable pageable) {
 
-        return taskRepository.findByStatus(status)
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        return taskRepository.findByStatus(status, pageable)
+                .map(this::toResponse);
     }
 
-    // GET TASKS BY PRIORITY
+    // GET TASKS BY PRIORITY WITH PAGINATION
     @Transactional(readOnly = true)
-    public List<TaskResponse> getTasksByPriority(TaskPriority priority) {
+    public Page<TaskResponse> getTasksByPriority(
+            TaskPriority priority,
+            Pageable pageable) {
 
-        return taskRepository.findByPriority(priority)
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        return taskRepository.findByPriority(priority, pageable)
+                .map(this::toResponse);
     }
 
     // UPDATE AN EXISTING TASK

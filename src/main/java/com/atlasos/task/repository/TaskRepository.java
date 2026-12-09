@@ -5,22 +5,23 @@ import com.atlasos.task.entity.Task;
 import com.atlasos.task.entity.TaskStatus;
 import com.atlasos.task.entity.TaskPriority;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.List;
 import java.util.UUID;
 
 public interface TaskRepository extends JpaRepository<Task, UUID> {
 
-    // Find all tasks belonging to a project
-    List<Task> findByProjectId(UUID projectId);
+    // Find paginated tasks belonging to a project
+    Page<Task> findByProjectId(UUID projectId, Pageable pageable);
 
-    // Find all tasks assigned to a particular user
-    List<Task> findByAssigneeId(UUID assigneeId);
+    // Find paginated tasks assigned to a particular user
+    Page<Task> findByAssigneeId(UUID assigneeId, Pageable pageable);
 
-    // Find tasks by their status
-    List<Task> findByStatus(TaskStatus status);
+    // Find paginated tasks by their status
+    Page<Task> findByStatus(TaskStatus status, Pageable pageable);
 
-    // Find tasks by their priority
-    List<Task> findByPriority(TaskPriority priority);
+    // Find paginated tasks by their priority
+    Page<Task> findByPriority(TaskPriority priority, Pageable pageable);
 }

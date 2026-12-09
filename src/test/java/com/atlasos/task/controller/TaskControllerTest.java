@@ -140,66 +140,112 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.priority").value("HIGH"));
     }
 
-    // TEST 4: GET TASKS BY PROJECT
+    // TEST 4: GET TASKS BY PROJECT WITH PAGINATION
     @Test
     void shouldReturnTasksByProject() throws Exception {
 
         TaskResponse task = createTaskResponse();
 
-        when(taskService.getTasksByProject(task.projectId()))
-                .thenReturn(List.of(task));
+        Page<TaskResponse> taskPage = new PageImpl<>(
+                List.of(task),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(taskService.getTasksByProject(
+                eq(task.projectId()),
+                any(Pageable.class)
+        )).thenReturn(taskPage);
 
         mockMvc.perform(get(
                         "/api/v1/tasks/project/{projectId}",
                         task.projectId()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].projectName")
-                        .value("AtlasOS"));
+                .andExpect(jsonPath("$.content[0].projectName")
+                        .value("AtlasOS"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1))
+                .andExpect(jsonPath("$.number").value(0));
     }
 
-    // TEST 5: GET TASKS BY ASSIGNEE
+    // TEST 5: GET TASKS BY ASSIGNEE WITH PAGINATION
     @Test
     void shouldReturnTasksByAssignee() throws Exception {
 
         TaskResponse task = createTaskResponse();
 
-        when(taskService.getTasksByAssignee(task.assigneeId()))
-                .thenReturn(List.of(task));
+        Page<TaskResponse> taskPage = new PageImpl<>(
+                List.of(task),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(taskService.getTasksByAssignee(
+                eq(task.assigneeId()),
+                any(Pageable.class)
+        )).thenReturn(taskPage);
 
         mockMvc.perform(get(
                         "/api/v1/tasks/assignee/{assigneeId}",
                         task.assigneeId()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].assigneeName")
-                        .value("Amogh"));
+                .andExpect(jsonPath("$.content[0].assigneeName")
+                        .value("Amogh"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1))
+                .andExpect(jsonPath("$.number").value(0));
     }
 
-    // TEST 6: GET TASKS BY STATUS
+    // TEST 6: GET TASKS BY STATUS WITH PAGINATION
     @Test
     void shouldReturnTasksByStatus() throws Exception {
 
         TaskResponse task = createTaskResponse();
 
-        when(taskService.getTasksByStatus(TaskStatus.TODO))
-                .thenReturn(List.of(task));
+        Page<TaskResponse> taskPage = new PageImpl<>(
+                List.of(task),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(taskService.getTasksByStatus(
+                eq(TaskStatus.TODO),
+                any(Pageable.class)
+        )).thenReturn(taskPage);
 
         mockMvc.perform(get("/api/v1/tasks/status/TODO"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].status").value("TODO"));
+                .andExpect(jsonPath("$.content[0].status")
+                        .value("TODO"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1))
+                .andExpect(jsonPath("$.number").value(0));
     }
 
-    // TEST 7: GET TASKS BY PRIORITY
+    // TEST 7: GET TASKS BY PRIORITY WITH PAGINATION
     @Test
     void shouldReturnTasksByPriority() throws Exception {
 
         TaskResponse task = createTaskResponse();
 
-        when(taskService.getTasksByPriority(TaskPriority.HIGH))
-                .thenReturn(List.of(task));
+        Page<TaskResponse> taskPage = new PageImpl<>(
+                List.of(task),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(taskService.getTasksByPriority(
+                eq(TaskPriority.HIGH),
+                any(Pageable.class)
+        )).thenReturn(taskPage);
 
         mockMvc.perform(get("/api/v1/tasks/priority/HIGH"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].priority").value("HIGH"));
+                .andExpect(jsonPath("$.content[0].priority")
+                        .value("HIGH"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1))
+                .andExpect(jsonPath("$.number").value(0));
     }
 
     // TEST 8: UPDATE TASK

@@ -20,7 +20,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -60,20 +59,30 @@ public class TaskController {
         return taskService.createTask(request);
     }
 
-    // GET TASKS BY PROJECT
+    // GET TASKS BY PROJECT WITH PAGINATION
     @GetMapping("/project/{projectId}")
-    public List<TaskResponse> getTasksByProject(
-            @PathVariable UUID projectId) {
+    public Page<TaskResponse> getTasksByProject(
+            @PathVariable UUID projectId,
+            @PageableDefault(
+                    size = 10,
+                    sort = "createdAt",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable) {
 
-        return taskService.getTasksByProject(projectId);
+        return taskService.getTasksByProject(projectId, pageable);
     }
 
-    // GET TASKS BY ASSIGNEE
+    // GET TASKS BY ASSIGNEE WITH PAGINATION
     @GetMapping("/assignee/{assigneeId}")
-    public List<TaskResponse> getTasksByAssignee(
-            @PathVariable UUID assigneeId) {
+    public Page<TaskResponse> getTasksByAssignee(
+            @PathVariable UUID assigneeId,
+            @PageableDefault(
+                    size = 10,
+                    sort = "createdAt",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable) {
 
-        return taskService.getTasksByAssignee(assigneeId);
+        return taskService.getTasksByAssignee(assigneeId, pageable);
     }
 
     // UPDATE TASK
@@ -92,19 +101,29 @@ public class TaskController {
         taskService.deleteTask(id);
     }
 
-    // FILTER TASKS BY STATUS
+    // FILTER TASKS BY STATUS WITH PAGINATION
     @GetMapping("/status/{status}")
-    public List<TaskResponse> getTasksByStatus(
-            @PathVariable TaskStatus status) {
+    public Page<TaskResponse> getTasksByStatus(
+            @PathVariable TaskStatus status,
+            @PageableDefault(
+                    size = 10,
+                    sort = "createdAt",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable) {
 
-        return taskService.getTasksByStatus(status);
+        return taskService.getTasksByStatus(status, pageable);
     }
 
-    // FILTER TASKS BY PRIORITY
+    // FILTER TASKS BY PRIORITY WITH PAGINATION
     @GetMapping("/priority/{priority}")
-    public List<TaskResponse> getTasksByPriority(
-            @PathVariable TaskPriority priority) {
+    public Page<TaskResponse> getTasksByPriority(
+            @PathVariable TaskPriority priority,
+            @PageableDefault(
+                    size = 10,
+                    sort = "createdAt",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable) {
 
-        return taskService.getTasksByPriority(priority);
+        return taskService.getTasksByPriority(priority, pageable);
     }
 }
