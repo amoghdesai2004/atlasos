@@ -35,6 +35,11 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.any;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
 @ExtendWith(MockitoExtension.class)
 class TaskServiceTest {
 
@@ -89,22 +94,39 @@ class TaskServiceTest {
         return task;
     }
 
-    // TEST 1: GET ALL TASKS
+    // TEST 1: GET ALL TASKS WITH PAGINATION
     @Test
     void shouldReturnAllTasks() {
+
         Project project = createProject();
         User assignee = createUser();
         Task task = createTask(project, assignee);
 
-        when(taskRepository.findAll()).thenReturn(List.of(task));
+        Pageable pageable = PageRequest.of(0, 10);
 
-        List<TaskResponse> result = taskService.getAllTasks();
+        Page<Task> taskPage = new PageImpl<>(
+                List.of(task),
+                pageable,
+                1
+        );
 
-        assertEquals(1, result.size());
-        assertEquals("Implement authentication", result.get(0).title());
-        assertEquals("Amogh", result.get(0).assigneeName());
+        when(taskRepository.findAll(pageable))
+                .thenReturn(taskPage);
 
-        verify(taskRepository).findAll();
+        Page<TaskResponse> result = taskService.getAllTasks(pageable);
+
+        assertEquals(1, result.getTotalElements());
+        assertEquals(1, result.getContent().size());
+        assertEquals(
+                "Implement authentication",
+                result.getContent().get(0).title()
+        );
+        assertEquals(
+                "Amogh",
+                result.getContent().get(0).assigneeName()
+        );
+
+        verify(taskRepository).findAll(pageable);
     }
 
     // TEST 2: GET TASK BY ID

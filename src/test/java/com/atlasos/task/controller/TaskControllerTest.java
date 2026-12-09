@@ -12,6 +12,10 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -60,20 +64,30 @@ class TaskControllerTest {
         );
     }
 
-    // TEST 1: GET ALL TASKS
+    // TEST 1: GET ALL TASKS WITH PAGINATION
     @Test
     void shouldReturnAllTasks() throws Exception {
 
         TaskResponse task = createTaskResponse();
 
-        when(taskService.getAllTasks())
-                .thenReturn(List.of(task));
+        Page<TaskResponse> taskPage = new PageImpl<>(
+                List.of(task),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(taskService.getAllTasks(any(Pageable.class)))
+                .thenReturn(taskPage);
 
         mockMvc.perform(get("/api/v1/tasks"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].title")
+                .andExpect(jsonPath("$.content[0].title")
                         .value("Implement authentication"))
-                .andExpect(jsonPath("$[0].priority").value("HIGH"));
+                .andExpect(jsonPath("$.content[0].priority")
+                        .value("HIGH"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1))
+                .andExpect(jsonPath("$.number").value(0));
     }
 
     // TEST 2: GET TASK BY ID

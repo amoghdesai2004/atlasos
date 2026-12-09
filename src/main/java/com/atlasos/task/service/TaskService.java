@@ -23,6 +23,9 @@ import com.atlasos.user.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -43,17 +46,15 @@ public class TaskService {
         this.userRepository = userRepository;
     }
 
-    // Get all tasks
+    // GET ALL TASKS WITH PAGINATION
     @Transactional(readOnly = true)
-    public List<TaskResponse> getAllTasks() {
+    public Page<TaskResponse> getAllTasks(Pageable pageable) {
 
-        return taskRepository.findAll()
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        return taskRepository.findAll(pageable)
+                .map(this::toResponse);
     }
 
-    // Get task by ID
+    // GET TASK BY ID
     @Transactional(readOnly = true)
     public TaskResponse getTaskById(UUID id) {
 
@@ -65,7 +66,7 @@ public class TaskService {
         return toResponse(task);
     }
 
-    // Create a task
+    // CREATE A TASK
     @Transactional
     public TaskResponse createTask(CreateTaskRequest request) {
 
@@ -101,7 +102,7 @@ public class TaskService {
         return toResponse(savedTask);
     }
 
-    // Get tasks belonging to a project
+    // GET TASKS BELONGING TO A PROJECT
     @Transactional(readOnly = true)
     public List<TaskResponse> getTasksByProject(UUID projectId) {
 
@@ -116,7 +117,7 @@ public class TaskService {
                 .toList();
     }
 
-    // Get tasks assigned to a user
+    // GET TASKS ASSIGNED TO A USER
     @Transactional(readOnly = true)
     public List<TaskResponse> getTasksByAssignee(UUID assigneeId) {
 
@@ -131,7 +132,7 @@ public class TaskService {
                 .toList();
     }
 
-    // Get tasks by status
+    // GET TASKS BY STATUS
     @Transactional(readOnly = true)
     public List<TaskResponse> getTasksByStatus(TaskStatus status) {
 
@@ -141,7 +142,7 @@ public class TaskService {
                 .toList();
     }
 
-    // Get tasks by priority
+    // GET TASKS BY PRIORITY
     @Transactional(readOnly = true)
     public List<TaskResponse> getTasksByPriority(TaskPriority priority) {
 
@@ -151,7 +152,7 @@ public class TaskService {
                 .toList();
     }
 
-    // Update an existing task
+    // UPDATE AN EXISTING TASK
     @Transactional
     public TaskResponse updateTask(
             UUID id,
@@ -191,7 +192,7 @@ public class TaskService {
         return toResponse(updatedTask);
     }
 
-    // Delete an existing task
+    // DELETE AN EXISTING TASK
     @Transactional
     public void deleteTask(UUID id) {
 
@@ -203,7 +204,7 @@ public class TaskService {
         taskRepository.delete(task);
     }
 
-    // Validate task status transitions
+    // VALIDATE TASK STATUS TRANSITIONS
     private void validateStatusTransition(
             TaskStatus currentStatus,
             TaskStatus newStatus) {
@@ -236,7 +237,7 @@ public class TaskService {
         }
     }
 
-    // Convert Task entity into Response DTO
+    // CONVERT TASK ENTITY INTO RESPONSE DTO
     private TaskResponse toResponse(Task task) {
 
         return new TaskResponse(
