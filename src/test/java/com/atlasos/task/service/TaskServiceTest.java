@@ -2,22 +2,19 @@
 package com.atlasos.task.service;
 
 import com.atlasos.common.exception.ResourceNotFoundException;
-
 import com.atlasos.project.entity.Project;
 import com.atlasos.project.entity.ProjectStatus;
 import com.atlasos.project.repository.ProjectRepository;
-
 import com.atlasos.task.dto.CreateTaskRequest;
-import com.atlasos.task.dto.UpdateTaskRequest;
 import com.atlasos.task.dto.TaskResponse;
-
+import com.atlasos.task.dto.TaskSearchRequest;
+import com.atlasos.task.dto.UpdateTaskRequest;
 import com.atlasos.task.entity.Task;
-import com.atlasos.task.entity.TaskStatus;
 import com.atlasos.task.entity.TaskPriority;
-
+import com.atlasos.task.entity.TaskStatus;
 import com.atlasos.task.exception.TaskWorkflowException;
 import com.atlasos.task.repository.TaskRepository;
-
+import com.atlasos.task.specification.TaskSpecificationBuilder;
 import com.atlasos.user.entity.User;
 import com.atlasos.user.entity.UserRole;
 import com.atlasos.user.repository.UserRepository;
@@ -33,6 +30,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -54,6 +52,9 @@ class TaskServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private TaskSpecificationBuilder taskSpecificationBuilder;
 
     @InjectMocks
     private TaskService taskService;
@@ -100,7 +101,6 @@ class TaskServiceTest {
     // TEST 1: GET ALL TASKS WITH PAGINATION
     @Test
     void shouldReturnAllTasks() {
-
         Project project = createProject();
         User assignee = createUser();
         Task task = createTask(project, assignee);
@@ -108,31 +108,72 @@ class TaskServiceTest {
         Pageable pageable = PageRequest.of(0, 10);
 
         Page<Task> taskPage = new PageImpl<>(
-                List.of(task),
-                pageable,
-                1
+                List.of(task), pageable, 1
         );
 
-        when(taskRepository.findAll(pageable))
-                .thenReturn(taskPage);
+        when(taskRepository.findAll(pageable)).thenReturn(taskPage);
 
         Page<TaskResponse> result = taskService.getAllTasks(pageable);
 
         assertEquals(1, result.getTotalElements());
         assertEquals(1, result.getContent().size());
-        assertEquals(
-                "Implement authentication",
-                result.getContent().get(0).title()
-        );
-        assertEquals(
-                "Amogh",
-                result.getContent().get(0).assigneeName()
-        );
+        assertEquals("Implement authentication",
+                result.getContent().get(0).title());
+        assertEquals("Amogh",
+                result.getContent().get(0).assigneeName());
 
         verify(taskRepository).findAll(pageable);
     }
 
-    // TEST 2: GET TASK BY ID
+    // TEST 2: DYNAMIC TASK SEARCH WITH COMBINED FILTERS
+    @Test
+    void shouldSearchTasksUsingCombinedFilters() {
+        Project project = createProject();
+        User assignee = createUser();
+        Task task = createTask(project, assignee);
+
+        TaskSearchRequest request = new TaskSearchRequest(
+                "authentication",
+                TaskStatus.TODO,
+                TaskPriority.HIGH,
+                project.getId(),
+                assignee.getId(),
+                LocalDate.of(2026, 12, 31)
+        );
+
+        Pageable pageable = PageRequest.of(0, 10);
+
+        Specification<Task> specification =
+                (root, query, criteriaBuilder) ->
+                        criteriaBuilder.conjunction();
+
+        Page<Task> taskPage = new PageImpl<>(
+                List.of(task), pageable, 1
+        );
+
+        when(taskSpecificationBuilder.build(request))
+                .thenReturn(specification);
+
+        when(taskRepository.findAll(specification, pageable))
+                .thenReturn(taskPage);
+
+        Page<TaskResponse> result =
+                taskService.searchTasks(request, pageable);
+
+        assertEquals(1, result.getTotalElements());
+        assertEquals(1, result.getContent().size());
+        assertEquals("Implement authentication",
+                result.getContent().get(0).title());
+        assertEquals(TaskStatus.TODO,
+                result.getContent().get(0).status());
+        assertEquals(TaskPriority.HIGH,
+                result.getContent().get(0).priority());
+
+        verify(taskSpecificationBuilder).build(request);
+        verify(taskRepository).findAll(specification, pageable);
+    }
+
+    // TEST 3: GET TASK BY ID
     @Test
     void shouldReturnTaskById() {
         Project project = createProject();
@@ -148,7 +189,7 @@ class TaskServiceTest {
         assertEquals("Implement authentication", result.title());
     }
 
-    // TEST 3: TASK NOT FOUND
+    // TEST 4: TASK NOT FOUND
     @Test
     void shouldThrowExceptionWhenTaskDoesNotExist() {
         UUID taskId = UUID.randomUUID();
@@ -162,7 +203,7 @@ class TaskServiceTest {
         );
     }
 
-    // TEST 4: CREATE TASK WITH ASSIGNEE
+    // TEST 5: CREATE TASK WITH ASSIGNEE
     @Test
     void shouldCreateTaskWithAssignee() {
         Project project = createProject();
@@ -201,7 +242,7 @@ class TaskServiceTest {
         verify(taskRepository).save(any(Task.class));
     }
 
-    // TEST 5: CREATE TASK WITHOUT ASSIGNEE
+    // TEST 6: CREATE TASK WITHOUT ASSIGNEE
     @Test
     void shouldCreateTaskWithoutAssignee() {
         Project project = createProject();
@@ -235,7 +276,7 @@ class TaskServiceTest {
         verifyNoInteractions(userRepository);
     }
 
-    // TEST 6: CREATE TASK WITH INVALID PROJECT
+    // TEST 7: CREATE TASK WITH INVALID PROJECT
     @Test
     void shouldRejectTaskWhenProjectDoesNotExist() {
         UUID projectId = UUID.randomUUID();
@@ -260,7 +301,7 @@ class TaskServiceTest {
         verify(taskRepository, never()).save(any(Task.class));
     }
 
-    // TEST 7: CREATE TASK WITH INVALID ASSIGNEE
+    // TEST 8: CREATE TASK WITH INVALID ASSIGNEE
     @Test
     void shouldRejectTaskWhenAssigneeDoesNotExist() {
         Project project = createProject();
@@ -289,7 +330,7 @@ class TaskServiceTest {
         verify(taskRepository, never()).save(any(Task.class));
     }
 
-    // TEST 8: FILTER TASKS BY PROJECT WITH PAGINATION
+    // TEST 9: FILTER TASKS BY PROJECT WITH PAGINATION
     @Test
     void shouldReturnTasksByProject() {
         Project project = createProject();
@@ -298,9 +339,7 @@ class TaskServiceTest {
         Pageable pageable = PageRequest.of(0, 10);
 
         Page<Task> taskPage = new PageImpl<>(
-                List.of(task),
-                pageable,
-                1
+                List.of(task), pageable, 1
         );
 
         when(projectRepository.existsById(project.getId()))
@@ -314,15 +353,13 @@ class TaskServiceTest {
 
         assertEquals(1, result.getTotalElements());
         assertEquals(1, result.getContent().size());
-        assertEquals(
-                project.getId(),
-                result.getContent().get(0).projectId()
-        );
+        assertEquals(project.getId(),
+                result.getContent().get(0).projectId());
 
         verify(taskRepository).findByProjectId(project.getId(), pageable);
     }
 
-    // TEST 9: REJECT FILTER WITH INVALID PROJECT
+    // TEST 10: REJECT FILTER WITH INVALID PROJECT
     @Test
     void shouldRejectProjectFilterWhenProjectDoesNotExist() {
         UUID projectId = UUID.randomUUID();
@@ -341,7 +378,7 @@ class TaskServiceTest {
                 .findByProjectId(projectId, pageable);
     }
 
-    // TEST 10: FILTER TASKS BY ASSIGNEE WITH PAGINATION
+    // TEST 11: FILTER TASKS BY ASSIGNEE WITH PAGINATION
     @Test
     void shouldReturnTasksByAssignee() {
         Project project = createProject();
@@ -351,9 +388,7 @@ class TaskServiceTest {
         Pageable pageable = PageRequest.of(0, 10);
 
         Page<Task> taskPage = new PageImpl<>(
-                List.of(task),
-                pageable,
-                1
+                List.of(task), pageable, 1
         );
 
         when(userRepository.existsById(assignee.getId()))
@@ -367,16 +402,14 @@ class TaskServiceTest {
 
         assertEquals(1, result.getTotalElements());
         assertEquals(1, result.getContent().size());
-        assertEquals(
-                assignee.getId(),
-                result.getContent().get(0).assigneeId()
-        );
+        assertEquals(assignee.getId(),
+                result.getContent().get(0).assigneeId());
 
         verify(taskRepository)
                 .findByAssigneeId(assignee.getId(), pageable);
     }
 
-    // TEST 11: FILTER TASKS BY STATUS WITH PAGINATION
+    // TEST 12: FILTER TASKS BY STATUS WITH PAGINATION
     @Test
     void shouldReturnTasksByStatus() {
         Project project = createProject();
@@ -385,9 +418,7 @@ class TaskServiceTest {
         Pageable pageable = PageRequest.of(0, 10);
 
         Page<Task> taskPage = new PageImpl<>(
-                List.of(task),
-                pageable,
-                1
+                List.of(task), pageable, 1
         );
 
         when(taskRepository.findByStatus(TaskStatus.TODO, pageable))
@@ -398,16 +429,14 @@ class TaskServiceTest {
 
         assertEquals(1, result.getTotalElements());
         assertEquals(1, result.getContent().size());
-        assertEquals(
-                TaskStatus.TODO,
-                result.getContent().get(0).status()
-        );
+        assertEquals(TaskStatus.TODO,
+                result.getContent().get(0).status());
 
         verify(taskRepository)
                 .findByStatus(TaskStatus.TODO, pageable);
     }
 
-    // TEST 12: FILTER TASKS BY PRIORITY WITH PAGINATION
+    // TEST 13: FILTER TASKS BY PRIORITY WITH PAGINATION
     @Test
     void shouldReturnTasksByPriority() {
         Project project = createProject();
@@ -416,9 +445,7 @@ class TaskServiceTest {
         Pageable pageable = PageRequest.of(0, 10);
 
         Page<Task> taskPage = new PageImpl<>(
-                List.of(task),
-                pageable,
-                1
+                List.of(task), pageable, 1
         );
 
         when(taskRepository.findByPriority(TaskPriority.HIGH, pageable))
@@ -429,16 +456,14 @@ class TaskServiceTest {
 
         assertEquals(1, result.getTotalElements());
         assertEquals(1, result.getContent().size());
-        assertEquals(
-                TaskPriority.HIGH,
-                result.getContent().get(0).priority()
-        );
+        assertEquals(TaskPriority.HIGH,
+                result.getContent().get(0).priority());
 
         verify(taskRepository)
                 .findByPriority(TaskPriority.HIGH, pageable);
     }
 
-    // TEST 13: UPDATE TASK SUCCESSFULLY
+    // TEST 14: UPDATE TASK SUCCESSFULLY
     @Test
     void shouldUpdateTaskSuccessfully() {
         Project project = createProject();
@@ -473,7 +498,7 @@ class TaskServiceTest {
         verify(taskRepository).save(task);
     }
 
-    // TEST 14: REJECT INVALID WORKFLOW TRANSITION
+    // TEST 15: REJECT INVALID WORKFLOW TRANSITION
     @Test
     void shouldRejectInvalidWorkflowTransition() {
         Project project = createProject();
@@ -499,7 +524,7 @@ class TaskServiceTest {
         verify(taskRepository, never()).save(any(Task.class));
     }
 
-    // TEST 15: DELETE TASK SUCCESSFULLY
+    // TEST 16: DELETE TASK SUCCESSFULLY
     @Test
     void shouldDeleteTaskSuccessfully() {
         Project project = createProject();
@@ -513,7 +538,7 @@ class TaskServiceTest {
         verify(taskRepository).delete(task);
     }
 
-    // TEST 16: REJECT DELETION OF NON-EXISTING TASK
+    // TEST 17: REJECT DELETION OF NON-EXISTING TASK
     @Test
     void shouldThrowExceptionWhenDeletingNonExistingTask() {
         UUID taskId = UUID.randomUUID();

@@ -4,6 +4,7 @@ package com.atlasos.task.controller;
 import com.atlasos.task.dto.CreateTaskRequest;
 import com.atlasos.task.dto.UpdateTaskRequest;
 import com.atlasos.task.dto.TaskResponse;
+import com.atlasos.task.dto.TaskSearchRequest;
 import com.atlasos.task.entity.TaskStatus;
 import com.atlasos.task.entity.TaskPriority;
 import com.atlasos.task.service.TaskService;
@@ -90,7 +91,94 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.number").value(0));
     }
 
-    // TEST 2: GET TASK BY ID
+    // TEST 2: DYNAMIC SEARCH WITH COMBINED FILTERS
+    @Test
+    void shouldSearchTasksUsingCombinedFilters() throws Exception {
+
+        TaskResponse task = createTaskResponse();
+
+        TaskSearchRequest request = new TaskSearchRequest(
+                "authentication",
+                TaskStatus.TODO,
+                TaskPriority.HIGH,
+                task.projectId(),
+                task.assigneeId(),
+                LocalDate.of(2026, 12, 31)
+        );
+
+        Page<TaskResponse> taskPage = new PageImpl<>(
+                List.of(task),
+                PageRequest.of(0, 5),
+                1
+        );
+
+        when(taskService.searchTasks(
+                eq(request),
+                any(Pageable.class)
+        )).thenReturn(taskPage);
+
+        mockMvc.perform(get("/api/v1/tasks/search")
+                        .param("keyword", "authentication")
+                        .param("status", "TODO")
+                        .param("priority", "HIGH")
+                        .param("projectId", task.projectId().toString())
+                        .param("assigneeId", task.assigneeId().toString())
+                        .param("dueDate", "2026-12-31")
+                        .param("page", "0")
+                        .param("size", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].title")
+                        .value("Implement authentication"))
+                .andExpect(jsonPath("$.content[0].status")
+                        .value("TODO"))
+                .andExpect(jsonPath("$.content[0].priority")
+                        .value("HIGH"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.number").value(0))
+                .andExpect(jsonPath("$.size").value(5));
+
+        verify(taskService).searchTasks(
+                eq(request),
+                any(Pageable.class)
+        );
+    }
+
+    // TEST 3: SEARCH WITHOUT FILTERS
+    @Test
+    void shouldSearchTasksWithoutFilters() throws Exception {
+
+        TaskResponse task = createTaskResponse();
+
+        TaskSearchRequest request = new TaskSearchRequest(
+                null, null, null, null, null, null
+        );
+
+        Page<TaskResponse> taskPage = new PageImpl<>(
+                List.of(task),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(taskService.searchTasks(
+                eq(request),
+                any(Pageable.class)
+        )).thenReturn(taskPage);
+
+        mockMvc.perform(get("/api/v1/tasks/search")
+                        .param("page", "0")
+                        .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].title")
+                        .value("Implement authentication"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+
+        verify(taskService).searchTasks(
+                eq(request),
+                any(Pageable.class)
+        );
+    }
+
+    // TEST 4: GET TASK BY ID
     @Test
     void shouldReturnTaskById() throws Exception {
 
@@ -107,7 +195,7 @@ class TaskControllerTest {
                         .value("Implement authentication"));
     }
 
-    // TEST 3: CREATE TASK
+    // TEST 5: CREATE TASK
     @Test
     void shouldCreateTask() throws Exception {
 
@@ -140,7 +228,7 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.priority").value("HIGH"));
     }
 
-    // TEST 4: GET TASKS BY PROJECT WITH PAGINATION
+    // TEST 6: GET TASKS BY PROJECT WITH PAGINATION
     @Test
     void shouldReturnTasksByProject() throws Exception {
 
@@ -168,7 +256,7 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.number").value(0));
     }
 
-    // TEST 5: GET TASKS BY ASSIGNEE WITH PAGINATION
+    // TEST 7: GET TASKS BY ASSIGNEE WITH PAGINATION
     @Test
     void shouldReturnTasksByAssignee() throws Exception {
 
@@ -196,7 +284,7 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.number").value(0));
     }
 
-    // TEST 6: GET TASKS BY STATUS WITH PAGINATION
+    // TEST 8: GET TASKS BY STATUS WITH PAGINATION
     @Test
     void shouldReturnTasksByStatus() throws Exception {
 
@@ -222,7 +310,7 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.number").value(0));
     }
 
-    // TEST 7: GET TASKS BY PRIORITY WITH PAGINATION
+    // TEST 9: GET TASKS BY PRIORITY WITH PAGINATION
     @Test
     void shouldReturnTasksByPriority() throws Exception {
 
@@ -248,7 +336,7 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.number").value(0));
     }
 
-    // TEST 8: UPDATE TASK
+    // TEST 10: UPDATE TASK
     @Test
     void shouldUpdateTask() throws Exception {
 
@@ -295,7 +383,7 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.priority").value("CRITICAL"));
     }
 
-    // TEST 9: DELETE TASK
+    // TEST 11: DELETE TASK
     @Test
     void shouldDeleteTask() throws Exception {
 
@@ -307,7 +395,7 @@ class TaskControllerTest {
         verify(taskService).deleteTask(taskId);
     }
 
-    // TEST 10: REJECT INVALID TASK REQUEST
+    // TEST 12: REJECT INVALID TASK REQUEST
     @Test
     void shouldRejectInvalidTaskRequest() throws Exception {
 

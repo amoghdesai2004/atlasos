@@ -9,6 +9,7 @@ import com.atlasos.project.repository.ProjectRepository;
 import com.atlasos.task.dto.CreateTaskRequest;
 import com.atlasos.task.dto.UpdateTaskRequest;
 import com.atlasos.task.dto.TaskResponse;
+import com.atlasos.task.dto.TaskSearchRequest;
 
 import com.atlasos.task.entity.Task;
 import com.atlasos.task.entity.TaskStatus;
@@ -16,12 +17,15 @@ import com.atlasos.task.entity.TaskPriority;
 
 import com.atlasos.task.exception.TaskWorkflowException;
 import com.atlasos.task.repository.TaskRepository;
+import com.atlasos.task.specification.TaskSpecificationBuilder;
 
 import com.atlasos.user.entity.User;
 import com.atlasos.user.repository.UserRepository;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,15 +37,18 @@ public class TaskService {
     private final TaskRepository taskRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final TaskSpecificationBuilder taskSpecificationBuilder;
 
     public TaskService(
             TaskRepository taskRepository,
             ProjectRepository projectRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            TaskSpecificationBuilder taskSpecificationBuilder) {
 
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
+        this.taskSpecificationBuilder = taskSpecificationBuilder;
     }
 
     // GET ALL TASKS WITH PAGINATION
@@ -49,6 +56,19 @@ public class TaskService {
     public Page<TaskResponse> getAllTasks(Pageable pageable) {
 
         return taskRepository.findAll(pageable)
+                .map(this::toResponse);
+    }
+
+    // SEARCH TASKS WITH DYNAMIC FILTERS AND PAGINATION
+    @Transactional(readOnly = true)
+    public Page<TaskResponse> searchTasks(
+            TaskSearchRequest request,
+            Pageable pageable) {
+
+        Specification<Task> specification =
+                taskSpecificationBuilder.build(request);
+
+        return taskRepository.findAll(specification, pageable)
                 .map(this::toResponse);
     }
 
