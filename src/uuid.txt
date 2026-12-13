@@ -7,3 +7,9 @@ task1 : 5e74cd22-0a6e-4a56-a91a-e3dfacaf307a
 27e496e2-7bf6-4708-8cd0-b82cfa437ceb
 
 d3129515-9874-47bb-8bf0-a997406dfcc2
+
+{
+  "name": "JWT Test Engineer",
+  "email": "jwt-test@atlasos.com",
+  "password": "Amogh#2004"
+}

@@ -1,6 +1,7 @@
 
 package com.atlasos.user.controller;
 
+import com.atlasos.auth.filter.JwtAuthenticationFilter;
 import com.atlasos.user.dto.CreateUserRequest;
 import com.atlasos.user.dto.UpdateUserRequest;
 import com.atlasos.user.dto.UserResponse;
@@ -10,6 +11,7 @@ import com.atlasos.user.service.UserService;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -31,6 +33,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(UserController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class UserControllerTest {
 
     @Autowired
@@ -39,7 +42,10 @@ class UserControllerTest {
     @MockitoBean
     private UserService userService;
 
-    // TEST 1: GET ALL USERS WITH PAGINATION
+    // Mock the JWT filter for this controller test slice.
+    @MockitoBean
+    private JwtAuthenticationFilter jwtAuthenticationFilter;
+
     @Test
     void shouldReturnAllUsers() throws Exception {
 
@@ -71,7 +77,6 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.number").value(0));
     }
 
-    // TEST 2: GET USER BY ID
     @Test
     void shouldReturnUserById() throws Exception {
 
@@ -91,12 +96,10 @@ class UserControllerTest {
 
         mockMvc.perform(get("/api/v1/users/{id}", userId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id")
-                        .value(userId.toString()))
+                .andExpect(jsonPath("$.id").value(userId.toString()))
                 .andExpect(jsonPath("$.name").value("Amogh"));
     }
 
-    // TEST 3: CREATE USER
     @Test
     void shouldCreateUser() throws Exception {
 
@@ -125,11 +128,9 @@ class UserControllerTest {
                         .content(requestBody))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Amogh"))
-                .andExpect(jsonPath("$.email")
-                        .value("amogh@gmail.com"));
+                .andExpect(jsonPath("$.email").value("amogh@gmail.com"));
     }
 
-    // TEST 4: UPDATE USER
     @Test
     void shouldUpdateUser() throws Exception {
 
@@ -161,12 +162,10 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name")
-                        .value("Updated Amogh"))
+                .andExpect(jsonPath("$.name").value("Updated Amogh"))
                 .andExpect(jsonPath("$.role").value("MANAGER"));
     }
 
-    // TEST 5: DELETE USER
     @Test
     void shouldDeleteUser() throws Exception {
 
@@ -178,7 +177,6 @@ class UserControllerTest {
         verify(userService).deleteUser(userId);
     }
 
-    // TEST 6: REJECT INVALID USER REQUEST
     @Test
     void shouldRejectInvalidUserRequest() throws Exception {
 

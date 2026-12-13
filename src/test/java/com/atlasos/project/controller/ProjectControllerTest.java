@@ -1,6 +1,7 @@
 
 package com.atlasos.project.controller;
 
+import com.atlasos.auth.filter.JwtAuthenticationFilter;
 import com.atlasos.project.dto.CreateProjectRequest;
 import com.atlasos.project.dto.ProjectResponse;
 import com.atlasos.project.dto.UpdateProjectRequest;
@@ -10,6 +11,7 @@ import com.atlasos.project.service.ProjectService;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -31,6 +33,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ProjectController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class ProjectControllerTest {
 
     @Autowired
@@ -38,6 +41,9 @@ class ProjectControllerTest {
 
     @MockitoBean
     private ProjectService projectService;
+
+    @MockitoBean
+    private JwtAuthenticationFilter jwtAuthenticationFilter;
 
     // TEST 1: GET ALL PROJECTS WITH PAGINATION
     @Test
