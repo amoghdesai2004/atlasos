@@ -13,3 +13,10 @@ d3129515-9874-47bb-8bf0-a997406dfcc2
   "email": "jwt-test@atlasos.com",
   "password": "Amogh#2004"
 }
+
+engineera@123 - eng a // 7b2fbc16-81a1-41db-b87b-1a79bbe968bf
+engineerb@123 - eng b // 47bfcae4-dbc3-4583-8cb9-25398ee9b220
+
+
+manager token : eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJlbmdpbmVlcjFAYXRsYXNvcy5jb20iLCJ1c2VySWQiOiJkYjg5MmIxOS0wZTc4LTRmMzAtYmM0ZS01MTViYmM3MjdkN2EiLCJyb2xlIjoiTUFOQUdFUiIsImlhdCI6MTc5NzIzODg0OSwiZXhwIjoxNzk3MjM5NzQ5fQ.3UZnTfU-aP_5ugTgjVF4-VOuZ_MTfpSLxTa3hz4pcVg
+manager uuid : 

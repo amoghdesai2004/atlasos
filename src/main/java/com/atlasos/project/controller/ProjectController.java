@@ -17,6 +17,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 
 import java.util.UUID;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("/api/v1/projects")
@@ -29,6 +30,7 @@ public class ProjectController {
     }
 
     // GET ALL PROJECTS WITH PAGINATION
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'ENGINEER')")
     @GetMapping
     public Page<ProjectResponse> getAllProjects(
             @PageableDefault(
@@ -41,6 +43,7 @@ public class ProjectController {
     }
 
     // GET PROJECT BY ID
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'ENGINEER')")
     @GetMapping("/{id}")
     public ProjectResponse getProjectById(
             @PathVariable UUID id) {
@@ -49,6 +52,7 @@ public class ProjectController {
     }
 
     // CREATE PROJECT
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ProjectResponse createProject(
@@ -58,6 +62,7 @@ public class ProjectController {
     }
 
     // UPDATE PROJECT
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @PutMapping("/{id}")
     public ProjectResponse updateProject(
             @PathVariable UUID id,
@@ -67,6 +72,7 @@ public class ProjectController {
     }
 
     // DELETE PROJECT
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteProject(

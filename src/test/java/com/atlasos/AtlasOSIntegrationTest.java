@@ -12,10 +12,12 @@ import com.atlasos.project.service.ProjectService;
 
 import com.atlasos.task.dto.CreateTaskRequest;
 import com.atlasos.task.dto.TaskResponse;
+import com.atlasos.task.dto.UpdateTaskRequest;
 import com.atlasos.task.entity.TaskPriority;
 import com.atlasos.task.entity.TaskStatus;
 import com.atlasos.task.service.TaskService;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +25,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -40,6 +47,11 @@ class AtlasOSIntegrationTest {
 
     @Autowired
     private TaskService taskService;
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void shouldCompleteUserProjectTaskWorkflow() {
@@ -106,19 +118,25 @@ class AtlasOSIntegrationTest {
                 taskService.getTaskById(createdTask.id());
 
         assertEquals(createdTask.id(), retrievedTask.id());
-
-        assertEquals("Integration Test Task",
-                retrievedTask.title());
-
+        assertEquals("Integration Test Task", retrievedTask.title());
         assertEquals("Integration Test Project",
                 retrievedTask.projectName());
-
         assertEquals("Integration Test User",
                 retrievedTask.assigneeName());
 
-        // STEP 5: UPDATE TASK STATUS
+        // STEP 5: AUTHENTICATE THE ENGINEER
 
-        var updateRequest = new com.atlasos.task.dto.UpdateTaskRequest(
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        createdUser.email(),
+                        null,
+                        List.of(new SimpleGrantedAuthority("ROLE_ENGINEER"))
+                )
+        );
+
+        // STEP 6: UPDATE TASK STATUS
+
+        UpdateTaskRequest updateRequest = new UpdateTaskRequest(
                 "Integration Test Task",
                 "Task successfully moved to progress",
                 TaskStatus.IN_PROGRESS,
@@ -132,13 +150,12 @@ class AtlasOSIntegrationTest {
 
         assertEquals(TaskStatus.IN_PROGRESS, updatedTask.status());
 
-        // STEP 6: VERIFY PERSISTED UPDATE
+        // STEP 7: VERIFY PERSISTED UPDATE
 
         TaskResponse finalTask =
                 taskService.getTaskById(createdTask.id());
 
         assertEquals(TaskStatus.IN_PROGRESS, finalTask.status());
-
         assertEquals(createdProject.id(), finalTask.projectId());
         assertEquals(createdUser.id(), finalTask.assigneeId());
     }

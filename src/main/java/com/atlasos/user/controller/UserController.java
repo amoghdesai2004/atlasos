@@ -18,6 +18,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("/api/v1/users")
@@ -30,6 +31,7 @@ public class UserController {
     }
 
     // GET ALL USERS
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @GetMapping
     public Page<UserResponse> getAllUsers(
         @PageableDefault(
@@ -42,6 +44,7 @@ public class UserController {
     }
 
     // GET USER BY ID
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @GetMapping("/{id}")
     public UserResponse getUserById(
             @PathVariable UUID id
@@ -50,6 +53,7 @@ public class UserController {
     }
 
     // CREATE USER
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse createUser(
@@ -59,6 +63,7 @@ public class UserController {
     }
 
     // UPDATE USER
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public UserResponse updateUser(
             @PathVariable UUID id,
@@ -68,6 +73,7 @@ public class UserController {
     }
 
     // DELETE USER
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteUser(

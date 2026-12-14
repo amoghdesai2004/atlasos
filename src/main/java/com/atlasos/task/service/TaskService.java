@@ -2,32 +2,31 @@
 package com.atlasos.task.service;
 
 import com.atlasos.common.exception.ResourceNotFoundException;
-
 import com.atlasos.project.entity.Project;
 import com.atlasos.project.repository.ProjectRepository;
-
 import com.atlasos.task.dto.CreateTaskRequest;
 import com.atlasos.task.dto.UpdateTaskRequest;
 import com.atlasos.task.dto.TaskResponse;
 import com.atlasos.task.dto.TaskSearchRequest;
-
 import com.atlasos.task.entity.Task;
 import com.atlasos.task.entity.TaskStatus;
 import com.atlasos.task.entity.TaskPriority;
-
 import com.atlasos.task.exception.TaskWorkflowException;
 import com.atlasos.task.repository.TaskRepository;
 import com.atlasos.task.specification.TaskSpecificationBuilder;
-
 import com.atlasos.user.entity.User;
 import com.atlasos.user.repository.UserRepository;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.GrantedAuthority;
 
 import java.util.UUID;
 
@@ -181,28 +180,75 @@ public class TaskService {
                         new ResourceNotFoundException(
                                 "Task not found with ID: " + id));
 
-        // Validate status transition
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal())) {
+
+            throw new AccessDeniedException(
+                    "Authentication is required to update tasks");
+        }
+
+        boolean isAdminOrManager =
+                authentication.getAuthorities().stream()
+                        .map(GrantedAuthority::getAuthority)
+                        .anyMatch(role ->
+                                role.equals("ROLE_ADMIN")
+                                || role.equals("ROLE_MANAGER"));
+
+        String currentUserEmail = authentication.getName();
+
+        // Engineers can update only tasks assigned to themselves.
+        if (!isAdminOrManager) {
+
+            if (task.getAssignee() == null
+                    || !task.getAssignee().getEmail()
+                            .equalsIgnoreCase(currentUserEmail)) {
+
+                throw new AccessDeniedException(
+                        "You can update only tasks assigned to you");
+            }
+
+            // Engineers cannot change task assignments.
+            UUID currentAssigneeId = task.getAssignee().getId();
+
+            if (request.assigneeId() != null
+                    && !request.assigneeId().equals(currentAssigneeId)) {
+
+                throw new AccessDeniedException(
+                        "You are not allowed to reassign tasks");
+            }
+        }
+
+        // Validate status transition.
         validateStatusTransition(
                 task.getStatus(),
                 request.status()
         );
 
-        User assignee = null;
+        // Only ADMIN and MANAGER can change the assignee.
+        if (isAdminOrManager) {
 
-        if (request.assigneeId() != null) {
+            User assignee = null;
 
-            assignee = userRepository.findById(request.assigneeId())
-                    .orElseThrow(() ->
-                            new ResourceNotFoundException(
-                                    "User not found with ID: "
-                                            + request.assigneeId()));
+            if (request.assigneeId() != null) {
+
+                assignee = userRepository.findById(request.assigneeId())
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException(
+                                        "User not found with ID: "
+                                                + request.assigneeId()));
+            }
+
+            task.setAssignee(assignee);
         }
 
         task.setTitle(request.title());
         task.setDescription(request.description());
         task.setStatus(request.status());
         task.setPriority(request.priority());
-        task.setAssignee(assignee);
         task.setDueDate(request.dueDate());
 
         Task updatedTask = taskRepository.save(task);
@@ -227,7 +273,6 @@ public class TaskService {
             TaskStatus currentStatus,
             TaskStatus newStatus) {
 
-        // Allow updating other fields without changing status
         if (currentStatus == newStatus) {
             return;
         }
@@ -238,12 +283,12 @@ public class TaskService {
                     newStatus == TaskStatus.IN_PROGRESS;
 
             case IN_PROGRESS ->
-                    newStatus == TaskStatus.TODO ||
-                    newStatus == TaskStatus.IN_REVIEW;
+                    newStatus == TaskStatus.TODO
+                    || newStatus == TaskStatus.IN_REVIEW;
 
             case IN_REVIEW ->
-                    newStatus == TaskStatus.IN_PROGRESS ||
-                    newStatus == TaskStatus.DONE;
+                    newStatus == TaskStatus.IN_PROGRESS
+                    || newStatus == TaskStatus.DONE;
 
             case DONE -> false;
         };

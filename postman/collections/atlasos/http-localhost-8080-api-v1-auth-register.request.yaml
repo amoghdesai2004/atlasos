@@ -1,0 +1,17 @@
+$kind: http-request
+name: http://localhost:8080/api/v1/auth/register
+description: engineer b
+url: http://localhost:8080/api/v1/auth/register
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"name\": \"Ownership Test Engineer B\",\r
+
+    \  \"email\": \"ownership-b@atlasos.com\",\r
+
+    \  \"password\": \"engineerb@123\"\r
+
+    }"
+order: 1000

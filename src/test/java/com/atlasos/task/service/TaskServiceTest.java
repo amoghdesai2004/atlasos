@@ -19,6 +19,7 @@ import com.atlasos.user.entity.User;
 import com.atlasos.user.entity.UserRole;
 import com.atlasos.user.repository.UserRepository;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -31,6 +32,10 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -58,6 +63,23 @@ class TaskServiceTest {
 
     @InjectMocks
     private TaskService taskService;
+
+    // Clear authentication after every test.
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    // Helper: Authenticate as ADMIN for tests requiring privileged access.
+    private void authenticateAsAdmin() {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        "admin@atlasos.com",
+                        null,
+                        List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))
+                )
+        );
+    }
 
     // Helper: Create a sample user
     private User createUser() {
@@ -488,6 +510,9 @@ class TaskServiceTest {
         when(taskRepository.save(any(Task.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
+        // Authenticate as ADMIN before updating.
+        authenticateAsAdmin();
+
         TaskResponse result =
                 taskService.updateTask(task.getId(), request);
 
@@ -515,6 +540,9 @@ class TaskServiceTest {
 
         when(taskRepository.findById(task.getId()))
                 .thenReturn(Optional.of(task));
+
+        // Authenticate as ADMIN so the workflow validation is reached.
+        authenticateAsAdmin();
 
         assertThrows(
                 TaskWorkflowException.class,

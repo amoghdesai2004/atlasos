@@ -1,0 +1,10 @@
+$kind: http-request
+name: http://localhost:8080/api/v1/users
+description: ""
+url: http://localhost:8080/api/v1/users
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0qzn}}"
+order: 1000
