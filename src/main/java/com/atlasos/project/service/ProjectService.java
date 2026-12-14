@@ -1,6 +1,7 @@
 
 package com.atlasos.project.service;
 
+import com.atlasos.audit.service.AuditLogService;
 import com.atlasos.common.exception.ResourceNotFoundException;
 import com.atlasos.project.dto.CreateProjectRequest;
 import com.atlasos.project.dto.ProjectResponse;
@@ -24,12 +25,16 @@ public class ProjectService {
 
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final AuditLogService auditLogService;
 
     public ProjectService(
             ProjectRepository projectRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            AuditLogService auditLogService) {
+
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
+        this.auditLogService = auditLogService;
     }
 
     // GET ALL PROJECTS WITH PAGINATION
@@ -70,6 +75,13 @@ public class ProjectService {
 
         Project savedProject = projectRepository.save(project);
 
+        auditLogService.log(
+                "PROJECT_CREATED",
+                "PROJECT",
+                savedProject.getId(),
+                "Project created: " + savedProject.getName()
+        );
+
         return toResponse(savedProject);
     }
 
@@ -90,6 +102,13 @@ public class ProjectService {
 
         Project updatedProject = projectRepository.save(project);
 
+        auditLogService.log(
+                "PROJECT_UPDATED",
+                "PROJECT",
+                updatedProject.getId(),
+                "Project updated: " + updatedProject.getName()
+        );
+
         return toResponse(updatedProject);
     }
 
@@ -102,7 +121,16 @@ public class ProjectService {
                         new ResourceNotFoundException(
                                 "Project not found with ID: " + id));
 
+        String projectName = project.getName();
+
         projectRepository.delete(project);
+
+        auditLogService.log(
+                "PROJECT_DELETED",
+                "PROJECT",
+                id,
+                "Project deleted: " + projectName
+        );
     }
 
     // ENTITY TO DTO MAPPING

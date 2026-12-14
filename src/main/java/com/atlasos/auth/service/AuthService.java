@@ -1,6 +1,8 @@
 
 package com.atlasos.auth.service;
 
+import com.atlasos.audit.service.AuditLogService;
+
 import com.atlasos.auth.dto.LoginRequest;
 import com.atlasos.auth.dto.LoginResponse;
 import com.atlasos.auth.dto.RegisterRequest;
@@ -25,17 +27,20 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final AuditLogService auditLogService;
     private final long expirationMs;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
+            AuditLogService auditLogService,
             @Value("${jwt.expiration-ms}") long expirationMs) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.auditLogService = auditLogService;
         this.expirationMs = expirationMs;
     }
 
@@ -61,6 +66,14 @@ public class AuthService {
         user.setRole(UserRole.ENGINEER);
 
         User savedUser = userRepository.save(user);
+
+        // Record successful user registration.
+        auditLogService.log(
+                "USER_REGISTERED",
+                "USER",
+                savedUser.getId(),
+                "New engineer registered"
+        );
 
         return new UserResponse(
                 savedUser.getId(),

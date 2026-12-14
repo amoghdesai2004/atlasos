@@ -45,6 +45,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.any;
+import com.atlasos.audit.service.AuditLogService;
 
 @ExtendWith(MockitoExtension.class)
 class TaskServiceTest {
@@ -63,6 +64,9 @@ class TaskServiceTest {
 
     @InjectMocks
     private TaskService taskService;
+
+    @Mock
+    private AuditLogService auditLogService;
 
     // Clear authentication after every test.
     @AfterEach

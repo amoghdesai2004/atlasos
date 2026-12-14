@@ -1,6 +1,7 @@
 
 package com.atlasos.task.service;
 
+import com.atlasos.audit.service.AuditLogService;
 import com.atlasos.common.exception.ResourceNotFoundException;
 import com.atlasos.project.entity.Project;
 import com.atlasos.project.repository.ProjectRepository;
@@ -37,17 +38,20 @@ public class TaskService {
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
     private final TaskSpecificationBuilder taskSpecificationBuilder;
+    private final AuditLogService auditLogService;
 
     public TaskService(
             TaskRepository taskRepository,
             ProjectRepository projectRepository,
             UserRepository userRepository,
-            TaskSpecificationBuilder taskSpecificationBuilder) {
+            TaskSpecificationBuilder taskSpecificationBuilder,
+            AuditLogService auditLogService) {
 
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
         this.taskSpecificationBuilder = taskSpecificationBuilder;
+        this.auditLogService = auditLogService;
     }
 
     // GET ALL TASKS WITH PAGINATION
@@ -115,6 +119,22 @@ public class TaskService {
         task.setDueDate(request.dueDate());
 
         Task savedTask = taskRepository.save(task);
+
+        auditLogService.log(
+                "TASK_CREATED",
+                "TASK",
+                savedTask.getId(),
+                "Task created: " + savedTask.getTitle()
+        );
+
+        if (assignee != null) {
+            auditLogService.log(
+                    "TASK_ASSIGNED",
+                    "TASK",
+                    savedTask.getId(),
+                    "Task initially assigned to: " + assignee.getEmail()
+            );
+        }
 
         return toResponse(savedTask);
     }
@@ -222,9 +242,18 @@ public class TaskService {
             }
         }
 
+        // Capture old values before changing the task.
+        TaskStatus previousStatus = task.getStatus();
+
+        User previousAssignee = task.getAssignee();
+
+        String previousAssigneeEmail = previousAssignee != null
+                ? previousAssignee.getEmail()
+                : "UNASSIGNED";
+
         // Validate status transition.
         validateStatusTransition(
-                task.getStatus(),
+                previousStatus,
                 request.status()
         );
 
@@ -253,6 +282,55 @@ public class TaskService {
 
         Task updatedTask = taskRepository.save(task);
 
+        // Record the general task update.
+        auditLogService.log(
+                "TASK_UPDATED",
+                "TASK",
+                updatedTask.getId(),
+                "Task updated: " + updatedTask.getTitle()
+        );
+
+        // Record status changes separately.
+        if (previousStatus != updatedTask.getStatus()) {
+
+            auditLogService.log(
+                    "TASK_STATUS_CHANGED",
+                    "TASK",
+                    updatedTask.getId(),
+                    "Task status changed from "
+                            + previousStatus
+                            + " to "
+                            + updatedTask.getStatus()
+            );
+        }
+
+        // Record assignment changes separately.
+        User updatedAssignee = updatedTask.getAssignee();
+
+        String updatedAssigneeEmail = updatedAssignee != null
+                ? updatedAssignee.getEmail()
+                : "UNASSIGNED";
+
+        boolean assignmentChanged =
+                previousAssignee == null
+                        ? updatedAssignee != null
+                        : updatedAssignee == null
+                                || !previousAssignee.getId()
+                                        .equals(updatedAssignee.getId());
+
+        if (assignmentChanged) {
+
+            auditLogService.log(
+                    "TASK_ASSIGNED",
+                    "TASK",
+                    updatedTask.getId(),
+                    "Task assignment changed from "
+                            + previousAssigneeEmail
+                            + " to "
+                            + updatedAssigneeEmail
+            );
+        }
+
         return toResponse(updatedTask);
     }
 
@@ -265,7 +343,16 @@ public class TaskService {
                         new ResourceNotFoundException(
                                 "Task not found with ID: " + id));
 
+        String taskTitle = task.getTitle();
+
         taskRepository.delete(task);
+
+        auditLogService.log(
+                "TASK_DELETED",
+                "TASK",
+                id,
+                "Task deleted: " + taskTitle
+        );
     }
 
     // VALIDATE TASK STATUS TRANSITIONS

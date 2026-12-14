@@ -31,6 +31,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import com.atlasos.audit.service.AuditLogService;
 
 // Enable Mockito
 @ExtendWith(MockitoExtension.class)
@@ -44,6 +45,9 @@ class ProjectServiceTest {
 
     @InjectMocks
     private ProjectService projectService;
+
+    @Mock
+    private AuditLogService auditLogService;
 
     // Helper method to create a sample owner
     private User createOwner() {
